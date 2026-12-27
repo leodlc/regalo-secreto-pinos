@@ -1,6 +1,5 @@
 // Todo el sonido se genera aquí. La música es "Jingle Bells" (1857, dominio público) en tono menor.
 let ac, maestro, musica, eco, buf, idx = 0, tNota = 0, pulso = 0, modo = 'calma', mudo = false;
-try { mudo = sessionStorage.getItem('mudo-souls') === '1'; } catch {}
 
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 const MITAD = [[63,1],[63,1],[63,2],[63,1],[63,1],[63,2],[63,1],[67,1],[60,1.5],[62,.5],[63,4],[65,1],[65,1],[65,1.5],[65,.5],[65,1],[63,1],[63,1],[63,.5],[63,.5]];
@@ -85,11 +84,9 @@ const SONIDOS = {
 };
 export const suena = n => { if (ac && !mudo) SONIDOS[n](); };
 export const ambiente = m => { modo = m; };
-export const estaMudo = () => mudo;
 export function alternarMudo() {
   mudo = !mudo;
   if (ac) maestro.gain.setTargetAtTime(mudo ? 0 : .8, ac.currentTime, .03);
-  try { sessionStorage.setItem('mudo-souls', mudo ? '1' : '0'); } catch {}
   return mudo;
 }
 document.addEventListener('click', despertar, true);

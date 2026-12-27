@@ -1,4 +1,11 @@
 // Todos los chistes están aquí. Cambia el texto, guarda y se actualiza solo.
+// Portada: el navegador solo permite sonido después de un toque, y este es ese toque
+export const PORTADA = {
+  titulo: 'Un alma te ha dejado un regalo',
+  boton: 'Toca para comenzar',
+  nota: 'Sube el volumen. Tus deudas se escuchan mejor así.'
+};
+
 export const HOGUERA = {
   titulo: 'Pinos, el Sin Fondos',
   texto: 'En el principio hubo saldo. Luego llegaron los tenis, y con ellos, la oscuridad.',

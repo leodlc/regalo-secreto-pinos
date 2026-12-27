@@ -2,8 +2,8 @@ import React, {useEffect, useRef, useState} from 'react';
 import {Player} from '@remotion/player';
 import {useCurrentFrame} from 'remotion';
 import {EscenaHoguera, EscenaJefe, EscenaTrono} from './arte.jsx';
-import {HOGUERA, BOTIN, JEFE, MIMICOS, FINAL, DIPLOMA} from './textos.js';
-import {suena, ambiente, estaMudo, alternarMudo} from './sonido.js';
+import {PORTADA, HOGUERA, BOTIN, JEFE, MIMICOS, FINAL, DIPLOMA} from './textos.js';
+import {suena, ambiente, alternarMudo} from './sonido.js';
 
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dinero = n => '$' + n.toLocaleString('en-US');
@@ -22,6 +22,12 @@ const Titulo = ({children}) => {
 };
 
 const Barra = ({valor, tipo, nombre}) => <div className={'barra ' + tipo} role="img" aria-label={`${nombre}: ${Math.round(valor)}%`}><i style={{width: valor + '%'}} /></div>;
+
+const Portada = ({entrar}) => <button className="portada" onClick={entrar}>
+  <span className="portada-titulo">{PORTADA.titulo}</span>
+  <span className="portada-toca">{PORTADA.boton}</span>
+  <span className="tenue">{PORTADA.nota}</span>
+</button>;
 
 function Hoguera({ir}) {
   return <section>
@@ -178,11 +184,12 @@ const LIBRE = import.meta.env.DEV && new URLSearchParams(location.search).has('l
 const NOMBRES = ['Hoguera', 'Botín', 'Jefe', 'Mímicos', 'Final'];
 
 export default function App() {
+  const [dentro, setDentro] = useState(false);
   const [n, setN] = useState(0);
   const [visto, setVisto] = useState(0); // la pantalla más lejana a la que ha llegado
   const [letrero, setLetrero] = useState(null);
   const cambio = useRef(), cierre = useRef();
-  const [mudo, setMudo] = useState(estaMudo());
+  const [mudo, setMudo] = useState(false);
   const mostrar = (texto, tono) => { setLetrero({texto, tono}); clearTimeout(cierre.current); cierre.current = setTimeout(() => setLetrero(null), 3000); };
   const ir = (a, texto, tono) => {
     clearTimeout(cambio.current);
@@ -193,6 +200,7 @@ export default function App() {
   };
   const abierto = LIBRE || visto === PANTALLAS.length - 1; // se abre al recibir el diploma
   const Pantalla = PANTALLAS[n];
+  if (!dentro) return <Portada entrar={() => { suena('hoguera'); setDentro(true); }} />;
   return <>
     <button className="mudo" aria-label="Silenciar" aria-pressed={mudo} onClick={() => setMudo(alternarMudo())}>{mudo ? '🔇' : '🔊'}</button>
     <main><Pantalla key={n} ir={ir} mostrar={mostrar} /></main>

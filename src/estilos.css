@@ -22,6 +22,11 @@ button:hover,.boton:hover{filter:brightness(1.2)}
 button:focus-visible,.boton:focus-visible{outline:2px solid var(--oro);outline-offset:3px}
 button:disabled{opacity:.5;cursor:default}
 .discreto{background:none;border-color:var(--filo)}
+.portada{position:fixed;inset:0;width:100%;border:0;background:var(--noche) radial-gradient(circle at 50% 108%,#8a3a12,transparent 62%);align-content:center;gap:26px;padding:24px}
+.portada-titulo{font-size:clamp(2.2rem,10vw,4rem);line-height:1.05;max-width:12em;text-wrap:balance}
+.portada-toca{color:var(--oro);font-size:1.6rem;animation:late 1.8s ease-in-out infinite alternate}
+.portada .tenue{font-family:var(--texto)}
+@keyframes late{to{opacity:.45}}
 .mudo{position:absolute;top:14px;right:14px;z-index:3;width:48px;min-height:48px;padding:0;border:1px solid var(--filo);background:#17171a;font-size:1.2rem}
 
 .objeto{background:#141416;border:1px solid var(--filo);outline:1px solid #2a2520;outline-offset:4px;padding:20px 18px;display:grid;gap:10px}
