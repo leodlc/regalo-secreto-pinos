@@ -43,12 +43,16 @@ export const JEFE = {
   titulo: 'Banco, Señor de los Intereses',
   deuda: 4999,
   inicio: 'Atraviesas la niebla. Él ya tenía tu número.',
+  instrucciones: 'Cuando levante la tarjeta, espera el “¡Ahora!” y toca Atacar o Rodar. Rezar cura. Dicen.',
+  entrar: 'Pelear',
+  ahora: '¡Ahora!',
+  estados: { esquivo: 'Esquivaste', contra: 'Contraataque', pronto: 'Muy pronto', nada: 'Te quedaste mirando.' },
   acciones: {
     Atacar: ['Hiciste el pago mínimo. Daño: $3.', 'Atacaste con la de débito. Rebotó.', 'Golpe crítico: pagaste a tiempo. Nadie te creyó.'],
     Rodar: ['Rodaste. Los intereses también.', 'Rodaste con sobrepeso: son los tenis.', 'Esquivaste la llamada. Dejó buzón.'],
     Rezar: ['Rezaste. El banco te dejó en visto.', 'Pediste un milagro. Te ofrecieron otra tarjeta.', 'Los dioses revisaron tu historial y se rieron.']
   },
-  // Un ataque por turno: [nombre, deuda que suma]. Con el último, mueres
+  // [nombre, deuda que suma]. El último no se puede esquivar: con él, mueres
   ataques: [
     ['Comisión por Existir', 480],
     ['Anualidad Sorpresa', 1250],

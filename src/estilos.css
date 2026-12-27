@@ -13,7 +13,8 @@ p{text-wrap:pretty}
 .tenue{color:var(--ceniza);font-size:1.0625rem}
 .escena{aspect-ratio:1;width:min(100%,54vh);margin:0 auto;overflow:hidden;border:1px solid var(--filo);outline:1px solid #2a2520;outline-offset:5px;background:#17171a}
 .escena>*{width:100%!important;height:100%!important}
-.sacude{animation:sacude .4s}
+.sacude0{animation:sacude .4s}.sacude1{animation:sacude2 .4s}
+@keyframes sacude2{20%{transform:translate(9px,5px)}45%{transform:translate(-8px,-5px)}70%{transform:translate(5px,2px)}}
 @keyframes sacude{20%{transform:translate(-9px,5px)}45%{transform:translate(8px,-5px)}70%{transform:translate(-5px,2px)}}
 
 button,.boton{font:400 1.375rem/1.2 var(--titulo);color:var(--hueso);min-height:56px;padding:12px 20px;cursor:pointer;touch-action:manipulation;text-align:center;text-decoration:none;display:grid;place-items:center;
@@ -43,6 +44,21 @@ dt{color:var(--ceniza)}dd{text-align:right}
 .alto{min-height:4.4em}.dano{color:#f0705c}
 .vidas{display:grid;gap:5px}.vidas p{display:flex;justify-content:space-between;align-items:baseline;line-height:1.2}.vidas p:nth-of-type(2){margin-top:6px}
 .vidas strong{font:400 1.7rem/1 var(--titulo);color:var(--brasa)}
+/* Pelea: todo cabe en una pantalla de celular */
+#root:has(.pelea){padding-top:14px;padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+.pelea{gap:8px}
+.pelea .escena{width:min(100%,31vh);width:min(100%,31dvh)}
+.pelea h1{font-size:clamp(1.45rem,6.4vw,2.2rem);white-space:nowrap}
+.pelea .mensaje{font-size:1.125rem;line-height:1.3;min-height:5.3em}
+.pista-texto{color:var(--ceniza)}
+.fila{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;line-height:1.2}
+.tiempo{position:relative;height:28px;border:1px solid var(--filo);background:linear-gradient(90deg,#000 50%,#4a2a0c 50%);overflow:hidden;text-align:center;line-height:26px;font-size:1.0625rem}
+.tiempo.calma,.tiempo.golpe{opacity:.45}
+.tiempo i{position:absolute;inset:0 auto 0 0;background:#7a2417}
+.tiempo.ahora i{background:#c9702c}
+.tiempo span{position:relative}
+.acciones.calma button,.acciones.golpe button{filter:brightness(.55)}
+.acciones.ahora button:not(:last-child){filter:brightness(1.25);outline:2px solid #ffd27a;outline-offset:1px}
 .acciones{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .acciones button{padding:12px 4px;border-width:1px;background:#a34818}
 
@@ -79,5 +95,5 @@ dt{color:var(--ceniza)}dd{text-align:right}
 .hoja .pergamino h2{font-size:92pt}
 @page{size:11in 8.5in;margin:0}
 @media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
-@media (min-width:760px){main{max-width:540px}}
+@media (min-width:760px){main{max-width:540px}.pelea .escena{width:min(100%,40vh)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}.letrero,.letrero span{animation:none!important}}

@@ -9,10 +9,10 @@ const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const dinero = n => '$' + n.toLocaleString('en-US');
 
 // Remotion reproduce la escena en vivo; con "reducir movimiento" queda fija
-const Animada = ({escena: E}) => <E f={useCurrentFrame()} />;
-const Escena = ({de, className = ''}) => <div className={'escena ' + className}>
-  {quieto ? React.createElement(de, {f: 170}) :
-    <Player component={Animada} inputProps={{escena: de}} durationInFrames={54000} fps={30} compositionWidth={720} compositionHeight={720} autoPlay loop initiallyMuted style={{width: '100%', height: '100%'}} />}
+const Animada = ({escena: E, ...datos}) => <E f={useCurrentFrame()} {...datos} />;
+const Escena = ({de, className = '', ...datos}) => <div className={'escena ' + className}>
+  {quieto ? React.createElement(de, {f: 170, fijo: true, ...datos}) :
+    <Player component={Animada} inputProps={{escena: de, ...datos}} durationInFrames={54000} fps={30} compositionWidth={720} compositionHeight={720} autoPlay loop initiallyMuted style={{width: '100%', height: '100%'}} />}
 </div>;
 
 const Titulo = ({children}) => {
@@ -79,35 +79,91 @@ function Botin({ir}) {
   </section>;
 }
 
-function Jefe({ir, mostrar}) {
-  const turnos = JEFE.ataques.length;
-  const [turno, setTurno] = useState(0);
-  const [linea, setLinea] = useState(null);
-  const usos = useRef({});
-  const muerto = turno === turnos;
-  const deuda = JEFE.deuda + JEFE.ataques.slice(0, turno).reduce((s, a) => s + a[1], 0);
-  useEffect(() => { ambiente('jefe'); return () => ambiente('calma'); }, []);
+// Orden de los ataques del jefe (posiciones en JEFE.ataques). El último siempre mata
+const RONDAS = [0, 1, 2, 3, 0, 2, JEFE.ataques.length - 1];
+const DANO = 14;
+const pausa = ms => new Promise(r => setTimeout(r, ms));
 
-  function actuar(accion) {
-    const i = usos.current[accion] = (usos.current[accion] ?? -1) + 1, frases = JEFE.acciones[accion];
-    setLinea([frases[i % frases.length], ...JEFE.ataques[turno]]);
-    setTurno(turno + 1);
-    suena(turno + 1 === turnos ? 'morir' : 'golpe');
-    if (turno + 1 === turnos) mostrar(JEFE.letrero, 'sangre');
+function Jefe({ir, mostrar}) {
+  // fase: intro → (calma → aviso → ahora → golpe) por ronda → muerto
+  const [v, setV] = useState({fase: 'intro', jefe: 'calma', pinos: 'quieto', deuda: JEFE.deuda, vidaJefe: 100, vida: 100, golpes: 0, ataque: null, linea: null});
+  const montado = useRef(true), fase = useRef('intro'), responder = useRef(null), usos = useRef({}), marca = useRef();
+  const poner = c => { if (typeof c !== 'function' && c.fase) fase.current = c.fase; if (montado.current) setV(x => ({...x, ...(typeof c === 'function' ? c(x) : c)})); };
+  useEffect(() => { montado.current = true; ambiente('jefe'); return () => { montado.current = false; ambiente('calma'); }; }, []);
+
+  // Espera a que el jugador toque algo o a que se acabe el tiempo
+  function ventana(ms) {
+    const t0 = performance.now();
+    let cuadro;
+    const pintar = () => { if (marca.current) marca.current.style.width = Math.min(100, (performance.now() - t0) / ms * 100) + '%'; cuadro = requestAnimationFrame(pintar); };
+    pintar();
+    const mitad = setTimeout(() => { if (montado.current) { poner({fase: 'ahora'}); suena('ahora'); } }, ms / 2);
+    return new Promise(r => {
+      const fin = setTimeout(() => listo(null), ms);
+      const listo = a => { clearTimeout(mitad); clearTimeout(fin); cancelAnimationFrame(cuadro); responder.current = null; r(a); };
+      responder.current = listo;
+    });
   }
-  return <section>
-    <Escena key={turno ? 'g' + turno : 'g'} de={EscenaJefe} className={turno ? 'sacude' : ''} />
+  const chiste = accion => {
+    const i = usos.current[accion] = (usos.current[accion] ?? -1) + 1, frases = JEFE.acciones[accion];
+    return frases[i % frases.length];
+  };
+
+  async function pelear() {
+    for (let i = 0; i < RONDAS.length; i++) {
+      const [nombre, monto] = JEFE.ataques[RONDAS[i]], ultimo = i === RONDAS.length - 1;
+      poner({fase: 'calma', jefe: 'calma', pinos: 'quieto', ataque: null});
+      await pausa(i ? 1700 : 700);
+      if (!montado.current) return;
+      poner({fase: 'aviso', jefe: 'aviso', ataque: nombre});
+      suena('aviso');
+      const accion = await ventana(2300 - i * 110);
+      if (!montado.current) return;
+      const aTiempo = fase.current === 'ahora';
+      const frase = accion ? chiste(accion) : JEFE.estados.nada;
+      const salva = !ultimo && aTiempo && (accion === 'Rodar' || accion === 'Atacar');
+
+      let estado = '';
+      if (accion === 'Rodar') { estado = JEFE.estados[salva ? 'esquivo' : aTiempo ? '' : 'pronto']; suena('rodar'); poner({fase: 'golpe', pinos: 'rodar', linea: [frase]}); await pausa(salva ? 130 : 480); }
+      if (accion === 'Atacar') { estado = JEFE.estados[salva ? 'contra' : aTiempo ? '' : 'pronto']; suena('contra'); poner({fase: 'golpe', pinos: 'atacar', vidaJefe: salva ? 70 : 90, linea: [frase], ...(salva && {jefe: 'herido'})}); await pausa(salva ? 750 : 380); }
+      if (accion === 'Rezar') { suena('rezo'); poner(x => ({fase: 'golpe', pinos: 'rezar', linea: [frase], vida: Math.min(100, x.vida + 30), antes: x.vida})); fase.current = 'golpe'; await pausa(600); poner(x => ({vida: x.antes})); await pausa(350); }
+      if (!montado.current) return;
+
+      // El golpe. La deuda sube siempre: los intereses no se esquivan
+      const contra = salva && accion === 'Atacar';
+      poner(x => ({
+        ...(!contra && {jefe: 'golpe'}), ...(!salva && {pinos: 'caido', golpes: x.golpes + 1, vida: ultimo ? 0 : x.vida - DANO}),
+        fase: 'golpe', ataque: null, deuda: x.deuda + monto, vidaJefe: 100, linea: [frase, estado, nombre, monto]
+      }));
+      fase.current = 'golpe';
+      if (!salva) { suena(ultimo ? 'morir' : 'golpe'); navigator.vibrate?.(ultimo ? 300 : 80); }
+      if (ultimo) { mostrar(JEFE.letrero, 'sangre'); await pausa(900); poner({fase: 'muerto'}); return; }
+      await pausa(750);
+      if (!montado.current) return;
+    }
+  }
+  const actuar = accion => responder.current?.(accion);
+  const atento = v.fase === 'aviso' || v.fase === 'ahora';
+
+  return <section className="pelea">
+    <Escena de={EscenaJefe} jefe={v.jefe} pinos={v.pinos} ahora={v.fase === 'ahora'} className={v.golpes ? 'sacude' + v.golpes % 2 : ''} />
     <Titulo>{JEFE.titulo}</Titulo>
     <div className="vidas">
-      <p><span>Tu deuda</span><strong>{dinero(deuda)}</strong></p><Barra tipo="jefe" nombre="Vida del jefe" valor={100} />
-      <p><span>Tu vida</span></p><Barra tipo="vida" nombre="Tu vida" valor={100 - turno / turnos * 100} />
+      <p><span>Tu deuda</span><strong>{dinero(v.deuda)}</strong></p><Barra tipo="jefe" nombre="Vida del jefe" valor={v.vidaJefe} />
+      <div className="fila"><span>Tu vida</span><Barra tipo="vida" nombre="Tu vida" valor={v.vida} /></div>
     </div>
     <div className="mensaje alto" aria-live="polite">
-      {muerto ? <p>{JEFE.muerte}</p> : linea ? <><p>{linea[0]}</p><p className="dano">{linea[1]}: +{dinero(linea[2])}</p></> : <p>{JEFE.inicio}</p>}
+      {v.fase === 'intro' ? <><p>{JEFE.inicio}</p><p className="pista-texto">{JEFE.instrucciones}</p></>
+        : v.fase === 'muerto' ? <p>{JEFE.muerte}</p>
+        : v.linea && <><p>{v.linea[0]}</p>{v.linea[2] && <p className="dano">{v.linea[1] && v.linea[1] + '. '}{v.linea[2]}: +{dinero(v.linea[3])}</p>}</>}
     </div>
-    {muerto
-      ? <button onClick={() => { suena('hoguera'); ir(3); }}>{JEFE.boton}</button>
-      : <div className="acciones">{Object.keys(JEFE.acciones).map(a => <button key={a} onClick={() => actuar(a)}>{a}</button>)}</div>}
+    {v.fase === 'intro' && <button onClick={() => { suena('hoguera'); pelear(); }}>{JEFE.entrar}</button>}
+    {v.fase === 'muerto' && <button onClick={() => { suena('hoguera'); ir(3); }}>{JEFE.boton}</button>}
+    {v.fase !== 'intro' && v.fase !== 'muerto' && <>
+      <div className={'tiempo ' + v.fase}>{atento && <i ref={marca} />}<span>{v.fase === 'ahora' ? JEFE.ahora : v.ataque}</span></div>
+      <div className={'acciones ' + v.fase}>{Object.keys(JEFE.acciones).map(a =>
+        <button key={a} aria-disabled={!atento} onPointerDown={() => actuar(a)} onClick={e => { if (e.detail === 0) actuar(a); }}>{a}</button>)}</div>
+    </>}
   </section>;
 }
 

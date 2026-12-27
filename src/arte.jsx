@@ -1,5 +1,5 @@
 // Dibujos en SVG. Reciben el cuadro actual (f), así sirven animados o quietos.
-import React from 'react';
+import React, {useRef} from 'react';
 import {spring, interpolate, random} from 'remotion';
 
 const FPS = 30, S = 720;
@@ -93,26 +93,50 @@ export const EscenaHoguera = ({f}) => {
   </Lienzo>;
 };
 
+// Poses del combate. g: giro de la tarjeta, r: giro de Pinos, d: cuadros que tarda en llegar
+const POSES_JEFE = {
+  calma: {g: 0, x: 0, y: 0, d: 16}, aviso: {g: -20, x: -6, y: -18, d: 12},
+  golpe: {g: -132, x: -120, y: 60, d: 5}, herido: {g: 14, x: 34, y: 6, d: 5}
+};
+const POSES_PINOS = {
+  quieto: {x: 110, y: 706, r: 0, d: 12}, rodar: {x: 440, y: 706, r: 360, d: 12}, atacar: {x: 290, y: 690, r: 20, d: 5},
+  rezar: {x: 110, y: 706, r: 0, d: 5}, caido: {x: 270, y: 650, r: -82, d: 6}
+};
+function usePose(tabla, nombre, f, fijo) {
+  const m = useRef({nombre, desde: tabla[nombre], t: f});
+  const actual = () => {
+    const a = m.current.desde, b = tabla[m.current.nombre];
+    const p = fijo ? 1 : Math.min(1, (f - m.current.t) / b.d), k = 1 - (1 - p) ** 2;
+    return Object.fromEntries(Object.keys(b).map(c => [c, a[c] + (b[c] - a[c]) * k]));
+  };
+  if (m.current.nombre !== nombre) m.current = {nombre, desde: actual(), t: f};
+  return actual();
+}
+
 // El jefe: su cabeza es un banco y su espada, una tarjeta de crédito
-export const EscenaJefe = ({f}) => {
-  const y = 6 * Math.sin(f / 18), g = 4 * Math.sin(f / 24);
+export const EscenaJefe = ({f, jefe = 'calma', pinos = 'quieto', ahora = false, fijo = false}) => {
+  const J = usePose(POSES_JEFE, jefe, f, fijo), P = usePose(POSES_PINOS, pinos, f, fijo);
+  const y = 6 * Math.sin(f / 18) + J.y, g = 4 * Math.sin(f / 24) + J.g;
+  const brazo = <g transform={`rotate(${g} 560 420)`}>
+    <path d="M480 330Q560 350 580 440l-34 20Q520 390 460 390Z" fill="#33373a" />
+    <g transform="translate(572 448) rotate(14)">
+      {ahora && <ellipse cy="-190" rx="150" ry="240" fill="url(#brasa)" />}
+      <path d="M-7-20H7V54H-7Z" fill="#4a3421" /><path d="M-52-34H52v16H-52Z" fill="#7a5a2c" />
+      <path d="M-46-34V-330L-30-352 46-330V-34Z" fill={ahora ? '#e2401f' : '#8d2417'} /><path d="M-46-34V-330L-30-352-24-34Z" fill={ahora ? '#ffb055' : '#c4452c'} />
+      <path d="M-14-300h34v26h-34Z" fill="#d8a94e" /><path d="M-14-287h34M3-300v26" stroke="#7a5a2c" strokeWidth="2" />
+      <text transform="translate(8 -250) rotate(90)" fontFamily="monospace" fontWeight="700" fontSize="22" fill="#f0dcc0">0000 DEBES 0000</text>
+      {ahora && <path transform="translate(-20 -335) scale(1.6)" d="M0-34 6-6 34 0 6 6 0 34-6 6-34 0-6-6Z" fill="#fff" />}
+    </g>
+  </g>;
   return <Lienzo role="img" aria-label="Un caballero gigante con cabeza de banco levanta una tarjeta de crédito como espada"><Defs />
     <rect width={S} height={S} fill="url(#cielo)" />
     {[0, 240, 480].map(x => <path key={x} transform={`translate(${x} 0)`} d="M0 720V250Q120 40 240 250V720H206V270Q120 116 34 270V720Z" fill="#17171a" />)}
     <circle cx="360" cy="240" r="330" fill="url(#brasa)" opacity=".7" />
-    <g transform={`translate(0 ${y})`}>
+    <g transform={`translate(${J.x} ${y})`}>
       <path d="M210 330Q90 520 70 720H650Q630 520 510 330Z" fill="#241313" /><path d="M260 330Q220 520 236 720H484Q500 520 460 330Z" fill="#2b2e31" />
       <path d="M268 420H452M258 500H462M250 580H470" stroke="#101113" strokeWidth="7" />
       <circle cx="360" cy="460" r="34" fill="#d8a94e" /><text x="360" y="476" textAnchor="middle" fontFamily="Georgia" fontWeight="700" fontSize="44" fill="#1a1410">$</text>
-      <g transform={`rotate(${g} 560 420)`}>
-        <path d="M480 330Q560 350 580 440l-34 20Q520 390 460 390Z" fill="#33373a" />
-        <g transform="translate(572 448) rotate(14)">
-          <path d="M-7-20H7V54H-7Z" fill="#4a3421" /><path d="M-52-34H52v16H-52Z" fill="#7a5a2c" />
-          <path d="M-46-34V-330L-30-352 46-330V-34Z" fill="#8d2417" /><path d="M-46-34V-330L-30-352-24-34Z" fill="#c4452c" />
-          <path d="M-14-300h34v26h-34Z" fill="#d8a94e" /><path d="M-14-287h34M3-300v26" stroke="#7a5a2c" strokeWidth="2" />
-          <text transform="translate(8 -250) rotate(90)" fontFamily="monospace" fontWeight="700" fontSize="22" fill="#f0dcc0">0000 DEBES 0000</text>
-        </g>
-      </g>
+      {jefe !== 'golpe' && brazo}
       <path d="M240 330Q160 350 138 450l36 18Q196 394 262 392Z" fill="#33373a" />
       <path d="M170 392Q176 300 280 312L262 392ZM550 392Q544 300 440 312L458 392Z" fill="#474c50" /><path d="m196 326-26-54 56 40ZM524 326l26-54-56 40Z" fill="#6b7074" />
       <path d="M244 176 360 96 476 176v18H244Z" fill="#8b867b" /><circle cx="360" cy="154" r="19" fill="#17171a" /><text x="360" y="163" textAnchor="middle" fontFamily="Georgia" fontWeight="700" fontSize="26" fill="#ff9a3d">%</text>
@@ -122,9 +146,11 @@ export const EscenaJefe = ({f}) => {
       {[300, 420].map(x => <ellipse key={x} cx={x} cy="244" rx="8" ry={11 + 2 * Math.sin(f / 6)} fill="#ff7a1f" />)}
       <path d="M344 282h32" stroke="#ff7a1f" strokeWidth="5" />
     </g>
+    {jefe === 'golpe' && <g transform={`translate(${J.x} ${y})`}>{brazo}</g>}
     <rect y="440" width={S} height="280" fill="url(#niebla)" />
     <Ceniza f={f} n={34} /><Ceniza f={f} n={18} sube ancho={S} semilla="j" />
-    <g transform={`translate(110 706) scale(.72)`}><Pinos f={f} /></g>
+    {pinos === 'rezar' && <circle cx="110" cy="620" r={110 + 10 * Math.sin(f / 3)} fill="url(#haz)" />}
+    <g transform={`translate(${P.x} ${P.y}) scale(.72) rotate(${P.r} 0 ${pinos === 'caido' ? 0 : -90})`}><Pinos f={f} /></g>
   </Lienzo>;
 };
 
